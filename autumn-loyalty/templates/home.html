@@ -1,0 +1,230 @@
+{% extends "base.html" %}{% block body %}
+<!-- Workspace Topbar -->
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Welcome to {{ cafe }}</h1>
+    <p class="page-sub">Scan your table QR or show your member code at the counter</p>
+  </div>
+  <div class="topbar-right">
+    <div class="profile-chip">
+      <div class="avatar">{{ u.name[0]|upper }}</div>
+      <div>
+        <span class="role-tag">Loyalty Member</span>
+        <strong class="profile-name">{{ u.name }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Metric Row -->
+<div class="stat-row-3">
+  <div class="stat-card">
+    <div class="stat-top">
+      <div class="stat-icon-box">⭐</div>
+      <div>
+        <span class="stat-label">Points Balance</span>
+        <span class="stat-delta pos">1 pt = {{ point_value_cents|money }}</span>
+      </div>
+    </div>
+    <div class="stat-bottom">
+      <strong class="stat-num" id="userPoints">{{ u.points }}</strong>
+      <div class="mini-progress"><div id="userBar" style="width:{{ pct }}%"></div></div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-top">
+      <div class="stat-icon-box">🏷️</div>
+      <div>
+        <span class="stat-label">Instant Discount</span>
+        <span class="stat-delta pos">Auto-applied on scan</span>
+      </div>
+    </div>
+    <div class="stat-bottom">
+      <strong class="stat-num" id="userDiscount">{{ (u.points * point_value_cents)|money }}</strong>
+      <span class="muted" style="font-size:.82rem">Available now</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-top">
+      <div class="stat-icon-box">☕</div>
+      <div>
+        <span class="stat-label">Free Reward Goal</span>
+        <span class="stat-delta {{ 'pos' if u.points >= reward_cost else 'warn' }}">
+          {{ 'Unlocked!' if u.points >= reward_cost else (reward_cost - u.points)|string + ' pts to go' }}
+        </span>
+      </div>
+    </div>
+    <div class="stat-bottom">
+      <strong class="stat-num">{{ u.points }}/{{ reward_cost }}</strong>
+      <span class="muted" style="font-size:.82rem">{{ reward_name }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Two-Column Customer Action & Pass -->
+<div class="mid-grid">
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Scan Table Order QR</h2>
+      <span class="pill-tag">Instant Discount</span>
+    </div>
+    <p class="muted">Point your camera at the waiter's order QR to automatically deduct your points as a PKR discount and earn new points.</p>
+    <button type="button" class="btn-primary" id="openScannerBtn">📷 Open Camera &amp; Scan QR</button>
+
+    <div id="scannerBox" class="scanner-wrap hidden">
+      <div id="qr-reader"></div>
+      <button type="button" class="btn-link" id="closeScannerBtn">Close camera</button>
+    </div>
+
+    <details class="manual-box">
+      <summary class="muted">Or enter 6-character table order code manually</summary>
+      <div class="inline-form">
+        <input id="manualToken" maxlength="6" placeholder="e.g. A7K9P2" style="text-transform:uppercase">
+        <button type="button" class="btn-primary" id="manualClaimBtn">Apply</button>
+      </div>
+    </details>
+
+    <div id="scanResult" class="scan-result hidden"></div>
+  </section>
+
+  <section class="panel-card center member-pass">
+    <div class="panel-head" style="justify-content:center">
+      <h2>Counter Member Pass</h2>
+    </div>
+    <p class="muted">Show this 6-digit code at the register</p>
+    <div class="pass-code">{{ u.code }}</div>
+    <span class="pill-tag">{{ u.phone }}</span>
+  </section>
+</div>
+
+<!-- Recent Activity Table -->
+<section class="panel-card">
+  <div class="panel-head">
+    <h2>Recent Points Activity</h2>
+    <span class="muted" style="font-size:.85rem">Last 15 transactions</span>
+  </div>
+  {% if hist %}
+  <table class="clean-table">
+    <thead>
+      <tr><th>Activity</th><th>Date &amp; Time</th><th class="right">Points</th></tr>
+    </thead>
+    <tbody>
+      {% for h in hist %}
+      <tr>
+        <td><strong>{{ h.note }}</strong></td>
+        <td class="muted">{{ h.created[:16] }}</td>
+        <td class="right"><b class="{{ 'neg' if h.delta < 0 else 'pos' }}">{{ '%+d' % h.delta }} pts</b></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No activity yet. Scan your first table QR to start earning.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block script %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const CSRF = "{{ csrf_token() }}";
+const REWARD_COST = {{ reward_cost }};
+const POINT_VALUE_CENTS = {{ point_value_cents }};
+let html5Qr = null;
+let scanning = false;
+
+async function claimOrder(token) {
+  const clean = (token || "").trim().toUpperCase();
+  if (!clean) return;
+
+  const resBox = document.getElementById("scanResult");
+  resBox.className = "scan-result";
+  resBox.innerHTML = "Applying order & calculating discount...";
+
+  const body = new URLSearchParams({ _csrf: CSRF, token: clean });
+  try {
+    const r = await fetch("{{ url_for('claim_order') }}", { method: "POST", body });
+    const data = await r.json();
+    if (!data.ok) {
+      resBox.className = "scan-result err";
+      resBox.textContent = data.error || "Could not claim order.";
+      return;
+    }
+    resBox.className = "scan-result ok";
+    resBox.innerHTML = `
+      <strong>✅ Table ${data.table_num} Order Applied!</strong>
+      <div class="receipt-grid">
+        <span>Subtotal:</span><span>${data.subtotal}</span>
+        <span>Points Discount (-${data.points_used} pts):</span><span class="pos">-${data.discount}</span>
+        <span><strong>Final Total to Pay:</strong></span><span><strong>${data.final_total}</strong></span>
+        <span>Points Earned on Order:</span><span class="pos">+${data.points_earned} pts</span>
+      </div>
+    `;
+    document.getElementById("userPoints").textContent = data.new_balance;
+    const discRs = (data.new_balance * POINT_VALUE_CENTS) / 100;
+    document.getElementById("userDiscount").textContent = "Rs. " + discRs.toLocaleString();
+    const pct = Math.min(100, Math.floor(data.new_balance * 100 / REWARD_COST));
+    document.getElementById("userBar").style.width = pct + "%";
+  } catch (e) {
+    resBox.className = "scan-result err";
+    resBox.textContent = "Network error while claiming order.";
+  }
+}
+
+async function stopScanner() {
+  if (html5Qr && scanning) {
+    try { await html5Qr.stop(); } catch (_) {}
+    scanning = false;
+  }
+  document.getElementById("scannerBox").classList.add("hidden");
+}
+
+document.getElementById("openScannerBtn").addEventListener("click", async () => {
+  const box = document.getElementById("scannerBox");
+  box.classList.remove("hidden");
+  if (!html5Qr) html5Qr = new Html5Qrcode("qr-reader");
+  if (scanning) return;
+  try {
+    scanning = true;
+    await html5Qr.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 230, height: 230 } },
+      async (decodedText) => {
+        await stopScanner();
+        await claimOrder(decodedText);
+      },
+      () => {}
+    );
+  } catch (err) {
+    try {
+      await html5Qr.start(
+        { facingMode: "user" },
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        async (decodedText) => {
+          await stopScanner();
+          await claimOrder(decodedText);
+        },
+        () => {}
+      );
+    } catch (err2) {
+      scanning = false;
+      box.classList.add("hidden");
+      const resBox = document.getElementById("scanResult");
+      resBox.className = "scan-result err";
+      resBox.textContent = "Camera unavailable (requires HTTPS or camera permission). Use the 6-character code box below.";
+    }
+  }
+});
+
+document.getElementById("closeScannerBtn").addEventListener("click", stopScanner);
+document.getElementById("manualClaimBtn").addEventListener("click", () => {
+  claimOrder(document.getElementById("manualToken").value);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !scanning) location.reload();
+});
+</script>
+{% endblock %}

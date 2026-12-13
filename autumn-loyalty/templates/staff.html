@@ -1,0 +1,418 @@
+{% extends "base.html" %}{% block body %}
+
+<!-- Topbar matching reference layout -->
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Welcome to {{ cafe }}</h1>
+    <p class="page-sub">Live analytics, orders, loyalty economy &amp; menu control</p>
+  </div>
+
+  <form method="get" action="{{ url_for('staff') }}#member-lookup" class="search-pill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input name="q" value="{{ q }}" placeholder="Search member code or phone...">
+  </form>
+
+  <div class="topbar-right">
+    <a href="{{ url_for('waiter') }}" class="bell-btn" title="New Table Order">+ POS</a>
+    <div class="profile-chip">
+      <div class="avatar">A</div>
+      <div>
+        <span class="role-tag">Admin</span>
+        <strong class="profile-name">Cafe Manager</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 1: 3 Primary Stat Cards with Progress Bars (like reference) -->
+<div class="stat-row-3">
+  <div class="stat-card">
+    <div class="stat-top">
+      <div class="stat-icon-box">🛍️</div>
+      <div>
+        <span class="stat-label">Total Orders</span>
+        <span class="stat-delta pos">{{ stats.today_orders }} today • {{ stats.qr_scan_rate }}% QR scanned</span>
+      </div>
+    </div>
+    <div class="stat-bottom">
+      <strong class="stat-num">{{ "{:,}".format(stats.all_orders) }}</strong>
+      <div class="mini-progress"><div style="width:{{ [100, stats.qr_scan_rate if stats.qr_scan_rate > 15 else 35]|min }}%"></div></div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-top">
+      <div class="stat-icon-box">👤</div>
+      <div>
+        <span class="stat-label">Loyalty Members</span>
+        <span class="stat-delta pos">+{{ stats.reward_ready }} reward-ready</span>
+      </div>
+    </div>
+    <div class="stat-bottom">
+      <strong class="stat-num">{{ "{:,}".format(stats.total_members) }}</strong>
+      <div class="mini-progress"><div style="width:{{ [100, (stats.total_members * 10) if stats.total_members > 0 else 25]|min }}%"></div></div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-top">
+      <div class="stat-icon-box">🛒</div>
+      <div>
+        <span class="stat-label">Total Sales (Net)</span>
+        <span class="stat-delta pos">Today: {{ stats.today_net_cents|money }}</span>
+      </div>
+    </div>
+    <div class="stat-bottom">
+      <strong class="stat-num">{{ stats.all_net_cents|money }}</strong>
+      <div class="mini-progress"><div style="width:72%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Secondary Compact Metric Strip (All Stats Included) -->
+<div class="stat-row-4">
+  <div class="mini-kpi">
+    <span class="kpi-k">Gross Sales</span>
+    <strong>{{ stats.all_gross_cents|money }}</strong>
+    <small class="muted">Today: {{ stats.today_gross_cents|money }}</small>
+  </div>
+  <div class="mini-kpi">
+    <span class="kpi-k">Loyalty Discounts</span>
+    <strong>{{ stats.all_discount_cents|money }}</strong>
+    <small class="muted">{{ stats.all_pts_used }} pts redeemed</small>
+  </div>
+  <div class="mini-kpi">
+    <span class="kpi-k">Average Order</span>
+    <strong>{{ stats.avg_order_cents|money }}</strong>
+    <small class="muted">{{ stats.open_count }} open tables now</small>
+  </div>
+  <div class="mini-kpi">
+    <span class="kpi-k">Points Liability</span>
+    <strong>{{ stats.outstanding_pts }} pts</strong>
+    <small class="muted">{{ stats.outstanding_liability_cents|money }} value</small>
+  </div>
+</div>
+
+<!-- Row 2: Sales Analytics Smooth Curve Chart + Trending Coffee List -->
+<div class="analytics-grid">
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Sales Analytics</h2>
+      <span class="see-all">Hourly Revenue (PKR)</span>
+    </div>
+    <div class="chart-wrap">
+      <svg id="salesChart" viewBox="0 0 640 230" preserveAspectRatio="none"></svg>
+    </div>
+  </section>
+
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Trending Coffee &amp; Menu</h2>
+      <a href="#menu-manager" class="see-all">See all</a>
+    </div>
+    {% if top_items %}
+      <div class="trending-list">
+        {% for it in top_items[:5] %}
+        <div class="trend-row">
+          <div class="trend-left">
+            <div class="item-thumb">☕</div>
+            <div>
+              <strong>{{ it.name }}</strong>
+              <div class="muted" style="font-size:.82rem">{{ it.price_cents|money }} • <span class="pos">+{{ it.points }} pts</span></div>
+            </div>
+          </div>
+          <strong class="trend-count">{{ it.qty }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="trending-list">
+        {% for m in menu[:5] %}
+        <div class="trend-row">
+          <div class="trend-left">
+            <div class="item-thumb">☕</div>
+            <div>
+              <strong>{{ m.name }}</strong>
+              <div class="muted" style="font-size:.82rem">{{ m.price_cents|money }} • <span class="pos">+{{ m.points_reward }} pts</span></div>
+            </div>
+          </div>
+          <strong class="trend-count">0</strong>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Row 3: Recent Order Table (Live & Completed, matching reference bottom table) -->
+<section class="panel-card" id="live-orders">
+  <div class="panel-head">
+    <h2>Recent &amp; Live Table Orders</h2>
+    <span class="pill-tag">{{ orders|length }} Open • Auto-sync 10s</span>
+  </div>
+
+  {% if recent_orders_table %}
+  <div class="table-scroll">
+    <table class="clean-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Items</th>
+          <th>Date &amp; Time</th>
+          <th>Table</th>
+          <th>Price</th>
+          <th>Loyalty / QR</th>
+          <th class="right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders_table %}
+        <tr>
+          <td class="muted">{{ "%02d"|format(loop.index) }}</td>
+          <td>
+            <div class="trend-left">
+              <div class="item-thumb sm">☕</div>
+              <div>
+                <strong>{% for it in o['items'] %}{{ it.qty }}× {{ it.name }}{% if not loop.last %}, {% endif %}{% endfor %}</strong>
+                <div class="muted" style="font-size:.78rem">#{{ o.token }}{% if o.customer_name %} • {{ o.customer_name }}{% endif %}</div>
+              </div>
+            </div>
+          </td>
+          <td class="muted">{{ o.created[:16] }}</td>
+          <td><strong>{{ o.table_num }}</strong></td>
+          <td>
+            <strong>{{ o.final_cents|money }}</strong>
+            {% if o.discount_cents > 0 %}<div class="pos" style="font-size:.76rem">−{{ o.discount_cents|money }}</div>{% endif %}
+          </td>
+          <td>
+            <span class="pill-tag {{ 'ok' if o.claimed else 'warn' }}">
+              {{ 'Scanned (+' + o.points_earned|string + ' pts)' if o.claimed else 'Awaiting QR' }}
+            </span>
+          </td>
+          <td class="right">
+            {% if o.status == 'open' %}
+            <form method="post" action="{{ url_for('staff_order_complete') }}" style="margin:0">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="order_id" value="{{ o.id }}">
+              <button class="btn-table">Complete</button>
+            </form>
+            {% else %}
+              <span class="muted" style="font-size:.82rem">Completed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No orders placed yet. Open the Table POS to create your first order.</p>
+  {% endif %}
+</section>
+
+<!-- Row 4: Menu & Points Control + Counter Member Lookup -->
+<div class="mid-grid">
+  <section class="panel-card" id="menu-manager">
+    <div class="panel-head">
+      <h2>Menu &amp; Item Points</h2>
+      <span class="pill-tag">{{ menu|length }} items</span>
+    </div>
+
+    <form method="post" action="{{ url_for('staff_menu_add') }}" class="soft-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>Item Name<input name="name" placeholder="e.g. Hazelnut Mocha" maxlength="60" required></label>
+      <div class="two-col">
+        <label>Price (PKR)<input name="price" type="number" inputmode="numeric" step="1" min="1" placeholder="650" required></label>
+        <label>Points Earned<input name="points_reward" type="number" inputmode="numeric" min="0" step="1" placeholder="10" required></label>
+      </div>
+      <button class="btn-primary">Add Item to Menu</button>
+    </form>
+
+    {% if menu %}
+    <div class="scroll-box">
+      {% for m in menu %}
+      <div class="trend-row">
+        <div>
+          <strong>{{ m.name }}</strong>
+          <div class="muted" style="font-size:.82rem">{{ m.price_cents|money }} • <span class="pos">+{{ m.points_reward }} pts</span></div>
+        </div>
+        <form method="post" action="{{ url_for('staff_menu_delete') }}" style="margin:0">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="item_id" value="{{ m.id }}">
+          <button class="btn-link" style="padding:4px 8px;margin:0">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel-card" id="member-lookup">
+    <div class="panel-head">
+      <h2>Counter Member Lookup</h2>
+      <span class="pill-tag">Walk-up POS</span>
+    </div>
+    <form method="get" action="{{ url_for('staff') }}#member-lookup" class="inline-form">
+      <input name="q" value="{{ q }}" placeholder="Enter 6-digit code or phone" inputmode="numeric">
+      <button class="btn-primary">Find</button>
+    </form>
+
+    {% if c %}
+    <div class="soft-form" style="margin-top:14px">
+      <div class="panel-head">
+        <div>
+          <strong>{{ c.name }}</strong>
+          <div class="muted" style="font-size:.83rem">Code: {{ c.code }} • {{ c.phone }}</div>
+        </div>
+        <strong style="font-size:1.5rem;color:var(--cinnamon)">{{ c.points }} <small style="font-size:.85rem">pts</small></strong>
+      </div>
+
+      <form method="post" action="{{ url_for('staff_add') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="uid" value="{{ c.id }}">
+        <label>Manual Counter Purchase (PKR)<input name="amount" type="number" inputmode="numeric" step="1" min="10" placeholder="500" required></label>
+        <button class="btn-primary">Award Points</button>
+      </form>
+
+      {% if c.points >= reward_cost %}
+      <form method="post" action="{{ url_for('staff_redeem') }}" onsubmit="return confirm('Redeem {{ reward_name }} for {{ c.name }}?')">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="uid" value="{{ c.id }}">
+        <button class="btn-soft">Redeem {{ reward_name }} (−{{ reward_cost }} pts)</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <h3 style="font-size:.95rem;margin:18px 0 8px">Top Loyalty Members</h3>
+    {% if top_members %}
+    <table class="clean-table">
+      <thead>
+        <tr><th>Member</th><th class="right">Orders</th><th class="right">Spent</th><th class="right">Pts</th></tr>
+      </thead>
+      <tbody>
+        {% for m in top_members[:5] %}
+        <tr>
+          <td><strong>{{ m.name }}</strong><br><small class="muted">#{{ m.code }}</small></td>
+          <td class="right">{{ m.order_count }}</td>
+          <td class="right">{{ m.total_spent_cents|money }}</td>
+          <td class="right"><strong>{{ m.points }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted">No registered members yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Row 5: Live Points Ledger -->
+<section class="panel-card">
+  <div class="panel-head">
+    <h2>Recent Points Ledger</h2>
+    <span class="muted" style="font-size:.85rem">Earned &amp; Redeemed</span>
+  </div>
+  {% if recent_tx %}
+  <table class="clean-table">
+    <thead>
+      <tr><th>Member</th><th>Transaction Note</th><th>Time</th><th class="right">Points</th></tr>
+    </thead>
+    <tbody>
+      {% for t in recent_tx %}
+      <tr>
+        <td><strong>{{ t.customer_name }}</strong></td>
+        <td>{{ t.note }}</td>
+        <td class="muted">{{ t.created[:16] }}</td>
+        <td class="right"><b class="{{ 'neg' if t.delta < 0 else 'pos' }}">{{ '%+d' % t.delta }}</b></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No points transactions yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block script %}
+<script>
+// Render smooth spline Sales Analytics chart matching the reference aesthetic
+(function renderSalesChart() {
+  const svg = document.getElementById("salesChart");
+  if (!svg) return;
+  const labels = {{ chart_labels|tojson }};
+  const values = {{ chart_values|tojson }};
+  const W = 640, H = 230, padL = 52, padR = 22, padT = 34, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const maxVal = Math.max(1000, ...values);
+  const stepY = Math.ceil(maxVal / 5 / 100) * 100;
+  const topY = stepY * 5;
+
+  let html = `
+    <defs>
+      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#A66A46" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="#A66A46" stop-opacity="0.0"/>
+      </linearGradient>
+    </defs>
+  `;
+
+  for (let i = 0; i <= 5; i++) {
+    const val = i * stepY;
+    const y = padT + plotH - (val / topY) * plotH;
+    html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#EADBC9" stroke-dasharray="3 3" stroke-width="1"/>`;
+    html += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" fill="#8D7360" font-size="11">${val.toLocaleString()}</text>`;
+  }
+
+  const pts = values.map((v, i) => {
+    const x = padL + (i / (values.length - 1)) * plotW;
+    const y = padT + plotH - (v / topY) * plotH;
+    return { x, y, v };
+  });
+
+  pts.forEach((p, i) => {
+    if (i % 2 === 0 || i === pts.length - 1) {
+      html += `<text x="${p.x}" y="${H - 8}" text-anchor="middle" fill="#8D7360" font-size="11">${labels[i]}</text>`;
+    }
+  });
+
+  // Smooth Catmull-Rom / cubic Bezier path
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i === 0 ? i : i - 1];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+  }
+
+  const areaD = `${d} L ${pts[pts.length - 1].x} ${padT + plotH} L ${pts[0].x} ${padT + plotH} Z`;
+  html += `<path d="${areaD}" fill="url(#areaGrad)"/>`;
+  html += `<path d="${d}" fill="none" stroke="#9C5732" stroke-width="2.5" stroke-linecap="round"/>`;
+
+  // Highlight peak point with pill tooltip
+  let peak = pts[0];
+  pts.forEach(p => { if (p.v > peak.v) peak = p; });
+  const badgeText = "Rs. " + peak.v.toLocaleString();
+  const bw = Math.max(54, badgeText.length * 7 + 14);
+  html += `
+    <rect x="${peak.x - bw / 2}" y="${peak.y - 28}" width="${bw}" height="20" rx="6" fill="#EBD8C5"/>
+    <text x="${peak.x}" y="${peak.y - 14}" text-anchor="middle" fill="#7D411E" font-size="11" font-weight="700">${badgeText}</text>
+    <circle cx="${peak.x}" cy="${peak.y}" r="4.5" fill="#9C5732" stroke="#FFFDF9" stroke-width="2"/>
+  `;
+
+  svg.innerHTML = html;
+})();
+
+setInterval(() => {
+  const active = document.activeElement;
+  if (!active || active.tagName !== "INPUT") location.reload();
+}, 10000);
+</script>
+{% endblock %}

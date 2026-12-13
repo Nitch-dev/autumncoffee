@@ -1,0 +1,226 @@
+{% extends "base.html" %}{% block body %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Table Order Terminal</h1>
+    <p class="page-sub">Select items, generate customer loyalty QR &amp; send to kitchen</p>
+  </div>
+  <div class="topbar-right">
+    <div class="profile-chip">
+      <div class="avatar">W</div>
+      <div>
+        <span class="role-tag">Service POS</span>
+        <strong class="profile-name">Waiter Station</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mid-grid">
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Create Table Order</h2>
+      <span class="pill-tag">PKR Menu</span>
+    </div>
+    <label>Table Number / Name
+      <input id="tableNum" placeholder="e.g. 2B or Patio-4" required>
+    </label>
+
+    <h3 style="font-size:.95rem;margin:16px 0 10px">Select Items</h3>
+    {% if items %}
+    <div class="menu-grid">
+      {% for item in items %}
+      <div class="menu-tile" data-id="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.price_cents }}" data-pts="{{ item.points_reward }}">
+        <div class="item-info">
+          <div class="item-thumb">☕</div>
+          <div>
+            <strong>{{ item.name }}</strong>
+            <div class="muted" style="font-size:.85rem">{{ item.price_cents|money }} • <span class="pos">+{{ item.points_reward }} pts</span></div>
+          </div>
+        </div>
+        <div class="qty-ctrl">
+          <button type="button" class="qty-btn minus">−</button>
+          <span class="qty-val" id="qty-{{ item.id }}">0</span>
+          <button type="button" class="qty-btn plus">+</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="muted">No menu items yet. Add items on the Dashboard.</p>
+    {% endif %}
+
+    <div class="order-summary">
+      <div class="sum-row"><span>Order Subtotal</span><strong id="cartSubtotal">{{ cur }}0</strong></div>
+      <div class="sum-row"><span>Points Customer Earns</span><strong class="pos" id="cartPoints">+0 pts</strong></div>
+    </div>
+
+    <button type="button" class="btn-primary" id="sendOrderBtn">Send Order &amp; Generate QR</button>
+    <p class="muted center hidden" id="orderLockedMsg" style="margin-top:8px;font-size:.84rem">Order sent! Click <strong>Take Next Order</strong> on the QR card to start a new order.</p>
+  </section>
+
+  <div>
+    <section class="panel-card center hidden" id="qrCard">
+      <span class="pill-tag">Customer Scan QR</span>
+      <h2 style="margin-top:8px">Scan for Discount &amp; Points</h2>
+      <p class="muted">Table <strong id="qrTable"></strong> • Subtotal: <strong id="qrSubtotal"></strong> • Earns <strong class="pos" id="qrPoints"></strong></p>
+      <div id="qrcodeBox" class="qr-box"></div>
+      <div class="pass-code" id="qrTokenText"></div>
+      <p class="muted">Customer scans this in their Rewards app.</p>
+      <button type="button" class="btn-soft" id="newOrderBtn">Take Next Order</button>
+    </section>
+
+    <section class="panel-card">
+      <div class="panel-head">
+        <h2>Open Table Orders ({{ recent_orders|length }})</h2>
+        <span class="muted" style="font-size:.85rem">Active</span>
+      </div>
+      {% if recent_orders %}
+      <table class="clean-table">
+        <thead>
+          <tr><th>Table</th><th>Items</th><th class="right">Total</th><th class="right">QR</th></tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orders %}
+          <tr>
+            <td><strong>{{ o.table_num }}</strong><br><small class="muted">#{{ o.token }}</small></td>
+            <td><small>{% for it in o['items'] %}{{ it.qty }}× {{ it.name }}{% if not loop.last %}, {% endif %}{% endfor %}</small></td>
+            <td class="right"><strong>{{ o.final_cents|money }}</strong></td>
+            <td class="right"><span class="pill-tag {{ 'ok' if o.claimed else 'warn' }}">{{ 'Scanned' if o.claimed else 'Pending' }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="muted">No open table orders yet.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const CSRF = "{{ csrf_token() }}";
+const CUR = "{{ cur }}";
+const cart = {};
+let isSubmitting = false;
+let orderLocked = false;
+const requestIdempotencyKey = (window.crypto && crypto.randomUUID)
+  ? crypto.randomUUID()
+  : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+function formatPKR(cents) {
+  const val = cents / 100;
+  return CUR + (Number.isInteger(val) ? val.toLocaleString() : val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+}
+
+function updateSummary() {
+  let cents = 0, pts = 0;
+  for (const id in cart) {
+    cents += cart[id].price * cart[id].qty;
+    pts += cart[id].pts * cart[id].qty;
+  }
+  document.getElementById("cartSubtotal").textContent = formatPKR(cents);
+  document.getElementById("cartPoints").textContent = "+" + pts + " pts";
+}
+
+document.querySelectorAll(".menu-tile").forEach(tile => {
+  const id = tile.dataset.id;
+  const name = tile.dataset.name;
+  const price = parseInt(tile.dataset.price, 10);
+  const pts = parseInt(tile.dataset.pts, 10);
+
+  tile.querySelector(".plus").addEventListener("click", () => {
+    if (!cart[id]) cart[id] = { id, name, price, pts, qty: 0 };
+    cart[id].qty++;
+    document.getElementById("qty-" + id).textContent = cart[id].qty;
+    updateSummary();
+  });
+
+  tile.querySelector(".minus").addEventListener("click", () => {
+    if (!cart[id] || cart[id].qty <= 0) return;
+    cart[id].qty--;
+    document.getElementById("qty-" + id).textContent = cart[id].qty;
+    if (cart[id].qty === 0) delete cart[id];
+    updateSummary();
+  });
+});
+
+const sendBtn = document.getElementById("sendOrderBtn");
+sendBtn.addEventListener("click", async () => {
+  if (isSubmitting || orderLocked) return;
+
+  const tableNum = document.getElementById("tableNum").value.trim();
+  const items = Object.values(cart);
+  if (!tableNum) return alert("Please enter a table number.");
+  if (!items.length) return alert("Please select at least one item.");
+
+  isSubmitting = true;
+  sendBtn.disabled = true;
+  sendBtn.style.opacity = "0.6";
+  sendBtn.style.cursor = "not-allowed";
+  sendBtn.textContent = "Sending Order...";
+
+  const body = new URLSearchParams({
+    _csrf: CSRF,
+    table_num: tableNum,
+    cart_json: JSON.stringify(items),
+    idempotency_key: requestIdempotencyKey
+  });
+
+  try {
+    const r = await fetch("{{ url_for('waiter_create_order') }}", { method: "POST", body });
+    const data = await r.json();
+    if (!data.ok) {
+      isSubmitting = false;
+      sendBtn.disabled = false;
+      sendBtn.style.opacity = "1";
+      sendBtn.style.cursor = "pointer";
+      sendBtn.textContent = "Send Order & Generate QR";
+      return alert(data.error || "Failed to send order.");
+    }
+
+    orderLocked = true;
+    sendBtn.textContent = "✓ Order Sent & QR Active";
+    document.getElementById("orderLockedMsg").classList.remove("hidden");
+    document.getElementById("tableNum").disabled = true;
+    document.querySelectorAll(".qty-btn").forEach(b => {
+      b.disabled = true;
+      b.style.opacity = "0.45";
+      b.style.cursor = "not-allowed";
+    });
+
+    document.getElementById("qrTable").textContent = data.table_num;
+    document.getElementById("qrSubtotal").textContent = data.subtotal;
+    document.getElementById("qrPoints").textContent = "+" + data.points_earned + " pts";
+    document.getElementById("qrTokenText").textContent = data.token;
+
+    const box = document.getElementById("qrcodeBox");
+    box.innerHTML = "";
+    new QRCode(box, {
+      text: data.token,
+      width: 200,
+      height: 200,
+      colorDark: "#2C1608",
+      colorLight: "#FFFFFF"
+    });
+
+    const qrCard = document.getElementById("qrCard");
+    qrCard.classList.remove("hidden");
+    qrCard.scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    isSubmitting = false;
+    sendBtn.disabled = false;
+    sendBtn.style.opacity = "1";
+    sendBtn.style.cursor = "pointer";
+    sendBtn.textContent = "Send Order & Generate QR";
+    alert("Network error while sending order. Please try again.");
+  }
+});
+
+document.getElementById("newOrderBtn").addEventListener("click", () => {
+  location.reload();
+});
+</script>
+{% endblock %}

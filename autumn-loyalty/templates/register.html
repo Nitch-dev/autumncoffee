@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block body %}
+<div class="auth-center">
+  <form method="post" class="panel-card auth-card">
+    <span class="pill-tag">{{ cafe }}</span>
+    <h1 class="page-title" style="margin-top:8px">Join Rewards</h1>
+    <p class="muted">Earn points on every order. {{ reward_cost }} points = free {{ reward_name|lower }}, or use points anytime for instant PKR discounts.</p>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Full name<input name="name" autocomplete="name" maxlength="60" required></label>
+    <label>Phone number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+    <label>Choose a 4–6 digit PIN<input name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" autocomplete="new-password" required></label>
+    <button class="btn-primary">Create Rewards Account</button>
+    <p class="muted center" style="margin-top:14px">Already a member? <a href="{{ url_for('login') }}">Sign in</a></p>
+  </form>
+</div>
+{% endblock %}
