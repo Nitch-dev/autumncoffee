@@ -623,3 +623,266 @@ input:focus{outline:none;border-color:var(--pill-active)}
 @media (prefers-reduced-motion: reduce){
   .autumn-intro{display:none!important}
 }
+/* ───────── Customer Visual Coffee Menu & Cart Summary ───────── */
+.nav-badge{
+  margin-left:auto;
+  background:#E28743;
+  color:#FFFDFB;
+  font-size:.72rem;
+  font-weight:800;
+  padding:2px 7px;
+  border-radius:999px;
+}
+
+.cust-order-layout{
+  display:grid;
+  grid-template-columns:1fr 330px;
+  gap:20px;
+  align-items:start;
+}
+
+.cat-pills{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.cat-pill{
+  padding:8px 16px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--card-bg);
+  color:var(--roast);
+  font-weight:700;
+  font-size:.84rem;
+  cursor:pointer;
+  transition:all .15s;
+}
+.cat-pill:hover{background:#F5E8DA}
+.cat-pill.active{
+  background:#D98245;
+  border-color:#D98245;
+  color:#FFFDFB;
+  box-shadow:0 4px 12px rgba(217,130,69,.28);
+}
+
+.coffee-cards-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+}
+.coffee-card{
+  background:var(--card-bg);
+  border-radius:20px;
+  padding:14px;
+  border:1px solid rgba(234,220,207,.75);
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+}
+.coffee-card-img{
+  position:relative;
+  height:132px;
+  border-radius:15px;
+  background:linear-gradient(180deg,#DCE2E5 0%,#ECE6DF 72%,#E2D5C7 100%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.cup-art-badge{
+  width:76px;
+  height:76px;
+  border-radius:22px;
+  background:rgba(255,253,251,.82);
+  box-shadow:0 10px 20px rgba(43,24,16,.12);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:2.3rem;
+}
+.pts-chip{
+  position:absolute;
+  top:9px;
+  right:9px;
+  background:rgba(43,24,16,.84);
+  color:#FFF8EE;
+  font-size:.72rem;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:999px;
+}
+.coffee-card-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:8px;
+}
+.coffee-card-title{
+  margin:0;
+  font-size:1rem;
+  font-weight:800;
+  color:var(--espresso);
+}
+.coffee-card-price{
+  font-size:.98rem;
+  font-weight:800;
+  color:var(--espresso);
+  white-space:nowrap;
+}
+.coffee-card-desc{
+  margin:5px 0 10px;
+  font-size:.79rem;
+  line-height:1.38;
+  color:var(--muted);
+  min-height:33px;
+}
+.size-label{
+  font-size:.76rem;
+  font-weight:700;
+  color:var(--roast);
+  margin-bottom:5px;
+}
+.size-pills{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:12px;
+}
+.size-pill{
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:#FFF;
+  color:var(--roast);
+  font-size:.79rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.size-pill.active{
+  background:#F2D5BC;
+  border-color:#E4B792;
+  color:var(--espresso);
+}
+.card-bottom-actions{
+  margin-top:auto;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.card-stepper{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:#F7EFE7;
+  padding:4px 7px;
+  border-radius:999px;
+}
+.step-btn{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:#FFF;
+  color:var(--espresso);
+  font-weight:800;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+}
+.step-btn.sm{width:22px;height:22px;font-size:.82rem}
+.step-val{
+  min-width:16px;
+  text-align:center;
+  font-size:.84rem;
+  font-weight:800;
+}
+.btn-add-cart{
+  flex:1;
+  padding:9px 12px;
+  border:0;
+  border-radius:999px;
+  background:var(--pill-active);
+  color:#FFFDFB;
+  font-size:.82rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-add-cart:hover{background:var(--cinnamon)}
+
+/* Sticky Cart Summary Sidebar */
+.cart-panel{
+  position:sticky;
+  top:18px;
+}
+.table-entry-box{
+  background:var(--soft-box);
+  padding:11px 13px;
+  border-radius:14px;
+  margin-bottom:12px;
+}
+.cart-items-list{
+  max-height:240px;
+  overflow-y:auto;
+  border-bottom:1px solid var(--border);
+  padding-bottom:8px;
+  margin-bottom:12px;
+}
+.cart-line{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:8px 0;
+  border-bottom:1px solid #F5ECE2;
+}
+.cart-line:last-child{border:0}
+.cart-line-left{display:flex;align-items:center;gap:9px;min-width:0}
+.cart-line-left strong{display:block;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.cart-line-ctrl{display:flex;align-items:center;gap:5px;flex-shrink:0}
+
+.points-toggle-card{
+  background:#FBF3EA;
+  border:1px solid #E7D2BE;
+  border-radius:14px;
+  padding:10px 12px;
+  margin-bottom:12px;
+}
+.toggle-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin:0;
+  cursor:pointer;
+}
+.toggle-row input[type="checkbox"]{
+  width:20px;
+  height:20px;
+  margin:0;
+  accent-color:var(--pill-active);
+  cursor:pointer;
+  flex-shrink:0;
+}
+
+.cart-totals{font-size:.88rem}
+.grand-row{
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1.5px solid var(--border);
+  font-size:1.05rem;
+}
+
+@media (max-width:1120px){
+  .coffee-cards-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:960px){
+  .cust-order-layout{grid-template-columns:1fr}
+  .cart-panel{position:static}
+}
+@media (max-width:560px){
+  .coffee-cards-grid{grid-template-columns:1fr}
+}

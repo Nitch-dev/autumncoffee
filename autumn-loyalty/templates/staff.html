@@ -194,10 +194,10 @@
             <form method="post" action="{{ url_for('staff_order_complete') }}" style="margin:0">
               <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
               <input type="hidden" name="order_id" value="{{ o.id }}">
-              <button class="btn-table">Complete</button>
+              <button class="btn-table" style="background:var(--green)">✓ Mark Made</button>
             </form>
             {% else %}
-              <span class="muted" style="font-size:.82rem">Completed</span>
+              <span class="pill-tag ok">Made</span>
             {% endif %}
           </td>
         </tr>
@@ -220,7 +220,18 @@
 
     <form method="post" action="{{ url_for('staff_menu_add') }}" class="soft-form">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <label>Item Name<input name="name" placeholder="e.g. Hazelnut Mocha" maxlength="60" required></label>
+      <div class="two-col">
+        <label>Item Name<input name="name" placeholder="e.g. Hazelnut Mocha" maxlength="60" required></label>
+        <label>Category
+          <select name="category" style="display:block;width:100%;margin-top:5px;padding:11px 13px;font-size:.94rem;border:1.5px solid var(--border);border-radius:12px;background:#FFF;color:var(--espresso)">
+            <option value="Coffee">Coffee</option>
+            <option value="Non Coffee">Non Coffee</option>
+            <option value="Snack">Snack</option>
+            <option value="Dessert">Dessert</option>
+          </select>
+        </label>
+      </div>
+      <label>Short Description<input name="description" placeholder="e.g. Silky espresso with roasted hazelnut & steamed milk" maxlength="140"></label>
       <div class="two-col">
         <label>Price (PKR)<input name="price" type="number" inputmode="numeric" step="1" min="1" placeholder="650" required></label>
         <label>Points Earned<input name="points_reward" type="number" inputmode="numeric" min="0" step="1" placeholder="10" required></label>

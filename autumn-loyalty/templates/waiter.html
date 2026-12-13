@@ -1,10 +1,13 @@
 {% extends "base.html" %}{% block body %}
 <div class="topbar">
   <div>
-    <h1 class="page-title">Table Order Terminal</h1>
-    <p class="page-sub">Select items, generate customer loyalty QR &amp; send to kitchen</p>
+    <h1 class="page-title">Waiter Service Terminal</h1>
+    <p class="page-sub">Approve incoming customer table orders &amp; send to staff kitchen</p>
   </div>
   <div class="topbar-right">
+    <span class="pill-tag {{ 'warn' if pending_orders else 'ok' }}">
+      {{ pending_orders|length }} Pending Approval • Sync 6s
+    </span>
     <div class="profile-chip">
       <div class="avatar">W</div>
       <div>
@@ -15,10 +18,77 @@
   </div>
 </div>
 
+<!-- Incoming Customer Orders Waiting for Waiter Acceptance -->
+<section class="panel-card" style="border:2px solid {{ '#D97B38' if pending_orders else 'rgba(234,220,207,.6)' }}">
+  <div class="panel-head">
+    <h2>Incoming Customer Table Orders ({{ pending_orders|length }})</h2>
+    <span class="pill-tag warn">Points apply on Accept</span>
+  </div>
+
+  {% if pending_orders %}
+  <div class="table-scroll">
+    <table class="clean-table">
+      <thead>
+        <tr>
+          <th>Table</th>
+          <th>Customer</th>
+          <th>Items Ordered</th>
+          <th>Bill &amp; Points</th>
+          <th class="right">Waiter Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in pending_orders %}
+        <tr>
+          <td>
+            <strong style="font-size:1.05rem">{{ o.table_num }}</strong><br>
+            <small class="muted">#{{ o.token }} • {{ o.created[11:16] }}</small>
+          </td>
+          <td>
+            <strong>{{ o.customer_name or 'Guest' }}</strong><br>
+            <small class="muted">Bal: {{ o.customer_points or 0 }} pts</small>
+          </td>
+          <td>
+            {% for it in o['items'] %}
+              <div><strong>{{ it.qty }}×</strong> {{ it.name }}</div>
+            {% endfor %}
+          </td>
+          <td>
+            <strong>{{ o.final_cents|money }}</strong>
+            {% if o.use_points_requested %}
+              <div class="pos" style="font-size:.78rem">Use pts (−{{ o.discount_cents|money }})</div>
+            {% else %}
+              <div class="muted" style="font-size:.78rem">No pts redeemed</div>
+            {% endif %}
+            <div class="pos" style="font-size:.78rem">Earns +{{ o.points_earned }} pts</div>
+          </td>
+          <td class="right">
+            <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+              <form method="post" action="{{ url_for('waiter_accept_order', order_id=o.id) }}" style="margin:0">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="btn-table" style="background:var(--green)">✓ Accept Order</button>
+              </form>
+              <form method="post" action="{{ url_for('waiter_reject_order', order_id=o.id) }}" style="margin:0" onsubmit="return confirm('Decline order #{{ o.token }}?')">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="btn-table" style="background:var(--red)">Decline</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No incoming customer orders waiting right now. New customer orders appear here automatically.</p>
+  {% endif %}
+</section>
+
+<!-- Manual Waiter Table POS & Active Orders -->
 <div class="mid-grid">
   <section class="panel-card">
     <div class="panel-head">
-      <h2>Create Table Order</h2>
+      <h2>Manual Table Order (Walk-in)</h2>
       <span class="pill-tag">PKR Menu</span>
     </div>
     <label>Table Number / Name
@@ -71,13 +141,13 @@
 
     <section class="panel-card">
       <div class="panel-head">
-        <h2>Open Table Orders ({{ recent_orders|length }})</h2>
-        <span class="muted" style="font-size:.85rem">Active</span>
+        <h2>Accepted Orders in Kitchen ({{ recent_orders|length }})</h2>
+        <span class="muted" style="font-size:.85rem">Sent to Staff</span>
       </div>
       {% if recent_orders %}
       <table class="clean-table">
         <thead>
-          <tr><th>Table</th><th>Items</th><th class="right">Total</th><th class="right">QR</th></tr>
+          <tr><th>Table</th><th>Items</th><th class="right">Total</th><th class="right">Status</th></tr>
         </thead>
         <tbody>
           {% for o in recent_orders %}
@@ -85,13 +155,13 @@
             <td><strong>{{ o.table_num }}</strong><br><small class="muted">#{{ o.token }}</small></td>
             <td><small>{% for it in o['items'] %}{{ it.qty }}× {{ it.name }}{% if not loop.last %}, {% endif %}{% endfor %}</small></td>
             <td class="right"><strong>{{ o.final_cents|money }}</strong></td>
-            <td class="right"><span class="pill-tag {{ 'ok' if o.claimed else 'warn' }}">{{ 'Scanned' if o.claimed else 'Pending' }}</span></td>
+            <td class="right"><span class="pill-tag ok">{{ o.customer_name or 'In Kitchen' }}</span></td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
       {% else %}
-        <p class="muted">No open table orders yet.</p>
+        <p class="muted">No active kitchen orders right now.</p>
       {% endif %}
     </section>
   </div>
@@ -222,5 +292,14 @@ sendBtn.addEventListener("click", async () => {
 document.getElementById("newOrderBtn").addEventListener("click", () => {
   location.reload();
 });
+
+// Auto-refresh every 6s when waiter isn't actively entering a manual walk-in order
+setInterval(() => {
+  const active = document.activeElement;
+  const typing = active && active.tagName === "INPUT";
+  if (!typing && !isSubmitting && !orderLocked && Object.keys(cart).length === 0) {
+    location.reload();
+  }
+}, 6000);
 </script>
 {% endblock %}
