@@ -24,12 +24,13 @@
         <span class="logo-badge">A</span>
         <span class="logo-text">{{ cafe }}</span>
       </a>
-
+      {% if request.endpoint == 'login' %}
       <nav class="side-nav">
         <a href="{{ url_for('home') }}" class="nav-pill {{ 'active' if request.endpoint in ['home', 'login', 'register'] else '' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
           <span>Rewards</span>
         </a>
+        {% endif %}
         <a href="{{ url_for('waiter') }}" class="nav-pill {{ 'active' if request.endpoint == 'waiter' else '' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           <span>Table POS</span>
