@@ -24,13 +24,14 @@
         <span class="logo-badge">A</span>
         <span class="logo-text">{{ cafe }}</span>
       </a>
-      {% if request.endpoint == 'login' %}
+
       <nav class="side-nav">
+        {% if request.endpoint in ['home', 'login', 'register'] or (session.get('uid') and request.endpoint not in ['waiter', 'staff']) %}
         <a href="{{ url_for('home') }}" class="nav-pill {{ 'active' if request.endpoint in ['home', 'login', 'register'] else '' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
           <span>Rewards</span>
         </a>
-        {% endif %}
+        {% else %}
         <a href="{{ url_for('waiter') }}" class="nav-pill {{ 'active' if request.endpoint == 'waiter' else '' }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           <span>Table POS</span>
@@ -53,11 +54,12 @@
           <span>Members</span>
         </a>
         {% endif %}
+        {% endif %}
       </nav>
     </div>
 
     <div class="sidebar-bottom">
-      {% if session.get('staff') %}
+      {% if session.get('staff') and request.endpoint == 'staff' %}
       <form method="post" action="{{ url_for('staff_logout') }}" style="margin:0;width:100%">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="nav-pill logout-btn">
@@ -65,7 +67,7 @@
           <span>Log Out</span>
         </button>
       </form>
-      {% elif session.get('waiter') %}
+      {% elif session.get('waiter') and request.endpoint == 'waiter' %}
       <form method="post" action="{{ url_for('waiter_logout') }}" style="margin:0;width:100%">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="nav-pill logout-btn">
