@@ -886,3 +886,203 @@ input:focus{outline:none;border-color:var(--pill-active)}
 @media (max-width:560px){
   .coffee-cards-grid{grid-template-columns:1fr}
 }
+
+/* ───────── Ultra-Clean Compact Customer Menu & Drawer ───────── */
+.mini-topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:14px;
+}
+.pts-pill-btn{
+  background:var(--card-bg);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:7px 14px;
+  font-size:.86rem;
+  color:var(--espresso);
+  cursor:pointer;
+  box-shadow:var(--shadow);
+  white-space:nowrap;
+}
+
+.cat-scroll-row{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding-bottom:6px;
+  margin-bottom:12px;
+  scrollbar-width:none;
+}
+.cat-scroll-row::-webkit-scrollbar{display:none}
+.cat-scroll-row .cat-pill{white-space:nowrap;padding:6px 14px;font-size:.82rem}
+
+.compact-order-layout{
+  display:grid;
+  grid-template-columns:1fr 310px;
+  gap:18px;
+  align-items:start;
+}
+
+.compact-menu-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding-bottom:72px;
+}
+.menu-row-card{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:var(--card-bg);
+  border:1px solid rgba(234,220,207,.75);
+  border-radius:16px;
+  padding:10px 12px;
+  box-shadow:0 4px 12px rgba(43,24,16,.04);
+}
+.menu-row-icon{
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  background:#F6ECE2;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.3rem;
+  flex-shrink:0;
+}
+.menu-row-info{flex:1;min-width:0}
+.menu-row-title{
+  font-weight:800;
+  font-size:.94rem;
+  color:var(--espresso);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.menu-row-meta{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:.82rem;
+  margin-top:2px;
+}
+.menu-row-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+}
+.mini-size-toggle{
+  display:flex;
+  background:#F3E7DA;
+  border-radius:999px;
+  padding:2px;
+}
+.msize{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:.74rem;
+  font-weight:800;
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  cursor:pointer;
+}
+.msize.active{
+  background:var(--card-bg);
+  color:var(--espresso);
+  box-shadow:0 2px 6px rgba(43,24,16,.12);
+}
+.mini-add-btn{
+  width:34px;
+  height:34px;
+  border-radius:12px;
+  border:0;
+  background:var(--pill-active);
+  color:#FFFDFB;
+  font-size:1.25rem;
+  font-weight:800;
+  cursor:pointer;
+  line-height:1;
+}
+.mini-add-btn:hover{background:var(--cinnamon)}
+
+/* Orders Compact Cards */
+.orders-compact-list{display:flex;flex-direction:column;gap:10px}
+.order-mini-card{
+  background:var(--soft-box);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px 14px;
+}
+.omc-top,.omc-bot{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+}
+
+/* Cart Drawer (Sticky on Desktop, Slide-up Sheet on Mobile) */
+.cart-drawer{position:sticky;top:16px;padding:16px}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.drawer-close{display:none;border:0;background:transparent;font-size:1.15rem;cursor:pointer;color:var(--muted)}
+.floating-cart-bar{display:none}
+.cart-backdrop{display:none}
+
+@media (max-width:960px){
+  .compact-order-layout{grid-template-columns:1fr}
+  .cart-backdrop{
+    display:block;
+    position:fixed;
+    inset:0;
+    background:rgba(43,24,16,.4);
+    z-index:990;
+  }
+  .cart-drawer{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    top:auto;
+    max-height:82vh;
+    overflow-y:auto;
+    border-radius:22px 22px 0 0;
+    margin:0;
+    z-index:995;
+    transform:translateY(110%);
+    transition:transform .25s ease;
+    box-shadow:0 -10px 30px rgba(43,24,16,.18);
+  }
+  .cart-drawer.open{transform:translateY(0)}
+  .drawer-close{display:inline-flex}
+  .floating-cart-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:fixed;
+    left:16px;
+    right:16px;
+    bottom:16px;
+    z-index:980;
+    background:var(--espresso);
+    color:#FFF8EE;
+    border:0;
+    border-radius:999px;
+    padding:12px 18px;
+    font-size:.94rem;
+    box-shadow:0 10px 24px rgba(43,24,16,.28);
+    cursor:pointer;
+  }
+  .fc-badge{
+    background:#D98245;
+    color:#FFF;
+    font-weight:800;
+    font-size:.8rem;
+    padding:2px 9px;
+    border-radius:999px;
+  }
+  .fc-label{font-weight:700}
+}

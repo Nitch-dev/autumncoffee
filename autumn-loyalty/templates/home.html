@@ -1,259 +1,193 @@
 {% extends "base.html" %}{% block body %}
-<!-- Top Search & Member Points Header -->
-<div class="topbar">
-  <div class="search-pill" style="max-width:440px">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input id="menuSearchInput" placeholder="Search coffee, snacks, desserts...">
+<!-- Compact Top Header -->
+<div class="mini-topbar">
+  <div>
+    <h1 class="page-title" style="font-size:1.3rem">Hi, {{ u.name.split()[0] }}</h1>
+    <p class="page-sub" style="font-size:.8rem">{{ cafe }} • Order to your table</p>
   </div>
-
-  <div class="topbar-right">
-    <a href="#rewards-qr" class="bell-btn" title="Your Points Balance">
-      ⭐ <strong id="headerPoints">{{ u.points }}</strong> pts ({{ (u.points * point_value_cents)|money }})
-    </a>
-    <div class="profile-chip">
-      <div class="avatar">{{ u.name[0]|upper }}</div>
-      <div>
-        <span class="role-tag">Code #{{ u.code }}</span>
-        <strong class="profile-name">{{ u.name }}</strong>
-      </div>
-    </div>
-  </div>
+  <button type="button" class="pts-pill-btn" onclick="switchCustTab('rewards-tab')">
+    ⭐ <strong>{{ u.points }}</strong> pts
+  </button>
 </div>
 
-<!-- Main 2-Column Ordering Layout: Menu Grid (Left) + Cart Summary (Right) -->
-<div class="cust-order-layout" id="coffee-menu">
-  <div>
-    <div class="panel-head" style="margin-bottom:12px">
-      <div>
-        <h1 class="page-title" style="font-size:1.65rem">Coffee menu</h1>
-        <p class="page-sub">Choose your items, pick your size &amp; send straight to your table</p>
+<!-- ═══════════════ TAB 1: COMPACT MENU ═══════════════ -->
+<div id="tab-menu-tab" class="cust-tab-view">
+  <div class="compact-order-layout">
+    <div class="compact-menu-col">
+      <!-- Category Pills (single horizontal scroll row, zero wrapping) -->
+      <div class="cat-scroll-row">
+        <button type="button" class="cat-pill active" data-cat="All">All</button>
+        <button type="button" class="cat-pill" data-cat="Coffee">Coffee</button>
+        <button type="button" class="cat-pill" data-cat="Non Coffee">Non Coffee</button>
+        <button type="button" class="cat-pill" data-cat="Snack">Snack</button>
+        <button type="button" class="cat-pill" data-cat="Dessert">Dessert</button>
       </div>
-    </div>
 
-    <!-- Category Filter Pills (matching reference) -->
-    <div class="cat-pills" id="catPills">
-      <button type="button" class="cat-pill active" data-cat="All">All</button>
-      <button type="button" class="cat-pill" data-cat="Coffee">Coffee</button>
-      <button type="button" class="cat-pill" data-cat="Non Coffee">Non Coffee</button>
-      <button type="button" class="cat-pill" data-cat="Snack">Snack</button>
-      <button type="button" class="cat-pill" data-cat="Dessert">Dessert</button>
-    </div>
-
-    <!-- 3-Column Product Card Grid -->
-    {% if menu %}
-    <div class="coffee-cards-grid" id="coffeeCardsGrid">
-      {% for item in menu %}
-      {% set cat = item.category or 'Coffee' %}
-      <article class="coffee-card"
-               data-id="{{ item.id }}"
-               data-name="{{ item.name }}"
-               data-cat="{{ cat }}"
-               data-price="{{ item.price_cents }}"
-               data-pts="{{ item.points_reward }}">
-        <div class="coffee-card-img">
-          <div class="cup-art-badge">
+      <!-- Compact Menu Rows (fits 5–6 items on screen at once) -->
+      {% if menu %}
+      <div class="compact-menu-list" id="coffeeCardsGrid">
+        {% for item in menu %}
+        {% set cat = item.category or 'Coffee' %}
+        <div class="menu-row-card"
+             data-id="{{ item.id }}"
+             data-name="{{ item.name }}"
+             data-cat="{{ cat }}"
+             data-price="{{ item.price_cents }}"
+             data-pts="{{ item.points_reward }}">
+          <div class="menu-row-icon">
             {% if cat == 'Snack' %}🥐{% elif cat == 'Dessert' %}🧁{% elif cat == 'Non Coffee' %}🧋{% else %}☕{% endif %}
           </div>
-          <span class="pts-chip">+{{ item.points_reward }} pts</span>
-        </div>
 
-        <div class="coffee-card-head">
-          <h3 class="coffee-card-title">{{ item.name }}</h3>
-          <strong class="coffee-card-price" id="price-disp-{{ item.id }}">{{ item.price_cents|money }}</strong>
-        </div>
-
-        <p class="coffee-card-desc">
-          {{ item.description if item.description else 'Freshly crafted to order with signature ' + cafe + ' house ingredients.' }}
-        </p>
-
-        <div class="size-label">Size</div>
-        <div class="size-pills">
-          <button type="button" class="size-pill active" data-size="Small">Small</button>
-          <button type="button" class="size-pill" data-size="Large">Large</button>
-        </div>
-
-        <div class="card-bottom-actions">
-          <div class="card-stepper">
-            <button type="button" class="step-btn card-minus">−</button>
-            <span class="step-val" id="card-qty-{{ item.id }}">1</span>
-            <button type="button" class="step-btn card-plus">+</button>
+          <div class="menu-row-info">
+            <div class="menu-row-title">{{ item.name }}</div>
+            <div class="menu-row-meta">
+              <strong id="price-disp-{{ item.id }}">{{ item.price_cents|money }}</strong>
+              <span class="pos">+{{ item.points_reward }} pts</span>
+            </div>
           </div>
-          <button type="button" class="btn-add-cart">Add to Cart</button>
+
+          <div class="menu-row-actions">
+            <div class="mini-size-toggle">
+              <button type="button" class="msize active" data-size="Small">S</button>
+              <button type="button" class="msize" data-size="Large">L</button>
+            </div>
+            <button type="button" class="mini-add-btn" aria-label="Add {{ item.name }}">+</button>
+          </div>
         </div>
-      </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="panel-card"><p class="muted">No menu items available.</p></div>
+      {% endif %}
+    </div>
+
+    <!-- Cart Panel (Sticky sidebar on Desktop, Slide-up Drawer on Mobile) -->
+    <div id="cartBackdrop" class="cart-backdrop hidden" onclick="toggleCartDrawer(false)"></div>
+    <aside class="panel-card cart-drawer" id="cartDrawer">
+      <div class="drawer-head">
+        <h2 style="margin:0;font-size:1.05rem">Your Order</h2>
+        <button type="button" class="drawer-close" onclick="toggleCartDrawer(false)">✕</button>
+      </div>
+
+      <div class="table-entry-box">
+        <input id="custTableNum" placeholder="Table number (e.g. Table 4) *" required style="margin:0">
+      </div>
+
+      <div id="cartItemsList" class="cart-items-list">
+        <p class="muted center" style="padding:18px 0;font-size:.84rem">Tap <strong>+</strong> on any item to add it.</p>
+      </div>
+
+      {% if u.points > 0 %}
+      <label class="points-toggle-card toggle-row" for="usePointsToggle">
+        <div>
+          <strong style="font-size:.86rem">Use {{ u.points }} pts</strong>
+          <div class="muted" style="font-size:.75rem">Save up to {{ (u.points * point_value_cents)|money }}</div>
+        </div>
+        <input type="checkbox" id="usePointsToggle">
+      </label>
+      {% else %}
+      <input type="checkbox" id="usePointsToggle" class="hidden">
+      {% endif %}
+
+      <div class="cart-totals">
+        <div class="sum-row"><span class="muted">Subtotal</span><strong id="cartPrice">{{ cur }}0</strong></div>
+        <div class="sum-row" id="discountRow" style="display:none"><span class="muted">Points Discount</span><strong class="pos" id="cartDiscount">-{{ cur }}0</strong></div>
+        <div class="sum-row grand-row"><span>Total</span><strong id="cartGrandTotal">{{ cur }}0</strong></div>
+        <div class="muted right" style="font-size:.74rem">Earns <strong class="pos" id="cartEarnPts">+0 pts</strong> on accept</div>
+      </div>
+
+      <button type="button" class="btn-primary" id="placeOrderBtn">Place Order</button>
+      <div id="orderFeedback" class="scan-result hidden"></div>
+    </aside>
+  </div>
+
+  <!-- Floating Mobile Cart Pill -->
+  <button type="button" id="floatingCartBar" class="floating-cart-bar hidden" onclick="toggleCartDrawer(true)">
+    <span class="fc-badge" id="fcCount">0</span>
+    <span class="fc-label">View Order</span>
+    <strong class="fc-total" id="fcTotal">{{ cur }}0</strong>
+  </button>
+</div>
+
+<!-- ═══════════════ TAB 2: MY ORDERS ═══════════════ -->
+<div id="tab-orders-tab" class="cust-tab-view hidden">
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>My Orders</h2>
+      <button type="button" class="btn-table" onclick="switchCustTab('menu-tab')">+ New Order</button>
+    </div>
+    {% if my_orders %}
+    <div class="orders-compact-list">
+      {% for o in my_orders %}
+      <div class="order-mini-card">
+        <div class="omc-top">
+          <strong>#{{ o.token }} • {{ o.table_num }}</strong>
+          {% if o.status == 'pending_waiter' %}
+            <span class="pill-tag warn">Waiting for Waiter</span>
+          {% elif o.status == 'open' %}
+            <span class="pill-tag ok">Making</span>
+          {% elif o.status == 'completed' %}
+            <span class="pill-tag ok">Ready</span>
+          {% else %}
+            <span class="pill-tag" style="background:var(--red-bg);color:var(--red)">Declined</span>
+          {% endif %}
+        </div>
+        <div class="muted" style="font-size:.82rem;margin:4px 0">
+          {% for it in o['items'] %}{{ it.qty }}× {{ it.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+        </div>
+        <div class="omc-bot">
+          <span class="muted" style="font-size:.76rem">{{ o.created[11:16] }}</span>
+          <strong>{{ o.final_cents|money }}</strong>
+        </div>
+      </div>
       {% endfor %}
     </div>
     {% else %}
-    <div class="panel-card"><p class="muted">No menu items available right now.</p></div>
+      <p class="muted">No orders yet.</p>
     {% endif %}
-  </div>
-
-  <!-- Right Sticky Cart Summary Panel (matching reference) -->
-  <aside class="panel-card cart-panel">
-    <div class="panel-head">
-      <h2>Cart summary</h2>
-      <span class="pill-tag">Dine in</span>
-    </div>
-
-    <!-- Table Number Input -->
-    <div class="table-entry-box">
-      <label style="margin:0">Your Table Number *
-        <input id="custTableNum" placeholder="e.g. Table 4 or Patio-2" required>
-      </label>
-    </div>
-
-    <!-- Cart Line Items -->
-    <div id="cartItemsList" class="cart-items-list">
-      <p class="muted center" style="padding:18px 0;font-size:.86rem">Your cart is empty. Tap <strong>Add to Cart</strong> on any item.</p>
-    </div>
-
-    <!-- Points Redemption Toggle -->
-    <div class="points-toggle-card">
-      <label class="toggle-row" for="usePointsToggle">
-        <div>
-          <strong>Use Loyalty Points</strong>
-          <div class="muted" style="font-size:.78rem">
-            Available: <b>{{ u.points }} pts</b> ({{ (u.points * point_value_cents)|money }} max discount)
-          </div>
-        </div>
-        <input type="checkbox" id="usePointsToggle" {% if u.points <= 0 %}disabled{% endif %}>
-      </label>
-      <div class="muted" style="font-size:.75rem;margin-top:4px">
-        Points are applied/earned once your waiter accepts the order.
-      </div>
-    </div>
-
-    <!-- Totals Breakdown -->
-    <div class="cart-totals">
-      <div class="sum-row"><span class="muted">Price</span><strong id="cartPrice">{{ cur }}0</strong></div>
-      <div class="sum-row"><span class="muted">Discount applied</span><strong class="pos" id="cartDiscount">-{{ cur }}0</strong></div>
-      <div class="sum-row"><span class="muted">Points to earn</span><strong class="pos" id="cartEarnPts">+0 pts</strong></div>
-      <div class="sum-row grand-row"><span>Grand total</span><strong id="cartGrandTotal">{{ cur }}0</strong></div>
-    </div>
-
-    <button type="button" class="btn-primary" id="placeOrderBtn">Place an order</button>
-    <div id="orderFeedback" class="scan-result hidden"></div>
-  </aside>
+  </section>
 </div>
 
-<!-- My Orders Status Section -->
-<section class="panel-card" id="my-orders" style="margin-top:20px">
-  <div class="panel-head">
-    <h2>My Table Orders</h2>
-    <span class="pill-tag">Live Status • Auto-sync 8s</span>
-  </div>
-  {% if my_orders %}
-  <div class="table-scroll">
-    <table class="clean-table">
-      <thead>
-        <tr>
-          <th>Order #</th>
-          <th>Table</th>
-          <th>Items</th>
-          <th>Total</th>
-          <th>Points</th>
-          <th class="right">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for o in my_orders %}
-        <tr>
-          <td><strong>#{{ o.token }}</strong><br><small class="muted">{{ o.created[:16] }}</small></td>
-          <td><strong>{{ o.table_num }}</strong></td>
-          <td><small>{% for it in o['items'] %}{{ it.qty }}× {{ it.name }}{% if not loop.last %}, {% endif %}{% endfor %}</small></td>
-          <td>
-            <strong>{{ o.final_cents|money }}</strong>
-            {% if o.discount_cents > 0 %}<div class="pos" style="font-size:.75rem">−{{ o.discount_cents|money }}</div>{% endif %}
-          </td>
-          <td>
-            {% if o.status in ['open', 'completed'] %}
-              <span class="pos" style="font-size:.82rem">+{{ o.points_earned }} pts</span>
-              {% if o.points_used > 0 %}<div class="neg" style="font-size:.75rem">−{{ o.points_used }} used</div>{% endif %}
-            {% else %}
-              <small class="muted">{{ 'Using pts on accept' if o.use_points_requested else '+' + o.points_earned|string + ' pts on accept' }}</small>
-            {% endif %}
-          </td>
-          <td class="right">
-            {% if o.status == 'pending_waiter' %}
-              <span class="pill-tag warn">Waiting for Waiter</span>
-            {% elif o.status == 'open' %}
-              <span class="pill-tag ok">Accepted • Making</span>
-            {% elif o.status == 'completed' %}
-              <span class="pill-tag ok">Ready / Completed</span>
-            {% else %}
-              <span class="pill-tag" style="background:var(--red-bg);color:var(--red)">Declined</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-    <p class="muted">No orders placed yet. Select items above and enter your table number to order.</p>
-  {% endif %}
-</section>
+<!-- ═══════════════ TAB 3: REWARDS & QR ═══════════════ -->
+<div id="tab-rewards-tab" class="cust-tab-view hidden">
+  <div class="mid-grid">
+    <section class="panel-card center member-pass">
+      <span class="pill-tag">Loyalty Pass</span>
+      <h2 style="margin:8px 0 2px">{{ u.points }} pts</h2>
+      <p class="muted" style="font-size:.84rem">Worth <strong>{{ (u.points * point_value_cents)|money }}</strong> • Goal: {{ reward_cost }} pts</p>
+      <div class="mini-progress" style="max-width:200px;margin:10px auto"><div style="width:{{ pct }}%"></div></div>
+      <div class="pass-code" style="font-size:1.9rem;margin:8px 0">{{ u.code }}</div>
+      <span class="muted" style="font-size:.8rem">{{ u.phone }}</span>
+    </section>
 
-<!-- Rewards Pass & QR Scanner Section -->
-<div class="mid-grid" id="rewards-qr">
-  <section class="panel-card">
-    <div class="panel-head">
-      <h2>Scan Waiter Order QR</h2>
-      <span class="pill-tag">Counter / Waiter QR</span>
-    </div>
-    <p class="muted">If a waiter generated a QR code for your table, scan it here to apply your points.</p>
-    <button type="button" class="btn-soft" id="openScannerBtn">📷 Open Camera &amp; Scan QR</button>
-
-    <div id="scannerBox" class="scanner-wrap hidden">
-      <div id="qr-reader"></div>
-      <button type="button" class="btn-link" id="closeScannerBtn">Close camera</button>
-    </div>
-
-    <details class="manual-box">
-      <summary class="muted">Or enter 6-character order code manually</summary>
-      <div class="inline-form">
-        <input id="manualToken" maxlength="6" placeholder="e.g. A7K9P2" style="text-transform:uppercase">
+    <section class="panel-card">
+      <h2 style="margin:0 0 6px;font-size:1.05rem">Scan Waiter QR</h2>
+      <p class="muted" style="font-size:.82rem">Got a receipt code from a waiter?</p>
+      <button type="button" class="btn-soft" id="openScannerBtn">📷 Open Camera</button>
+      <div id="scannerBox" class="scanner-wrap hidden">
+        <div id="qr-reader"></div>
+        <button type="button" class="btn-link" id="closeScannerBtn">Close</button>
+      </div>
+      <div class="inline-form" style="margin-top:10px">
+        <input id="manualToken" maxlength="6" placeholder="6-letter code" style="text-transform:uppercase">
         <button type="button" class="btn-primary" id="manualClaimBtn">Apply</button>
       </div>
-    </details>
-    <div id="scanResult" class="scan-result hidden"></div>
-  </section>
-
-  <section class="panel-card center member-pass">
-    <div class="panel-head" style="justify-content:center">
-      <h2>Loyalty Member Pass</h2>
-    </div>
-    <p class="muted">Balance: <strong>{{ u.points }} pts</strong> ({{ (u.points * point_value_cents)|money }}) • Goal: {{ reward_cost }} pts for {{ reward_name }}</p>
-    <div class="pass-code">{{ u.code }}</div>
-    <span class="pill-tag">{{ u.phone }}</span>
-  </section>
-</div>
-
-<!-- Points History -->
-<section class="panel-card" id="points-history">
-  <div class="panel-head">
-    <h2>Points History</h2>
-    <span class="muted" style="font-size:.85rem">Updated when orders are accepted</span>
+      <div id="scanResult" class="scan-result hidden"></div>
+    </section>
   </div>
+
   {% if hist %}
-  <table class="clean-table">
-    <thead>
-      <tr><th>Activity</th><th>Date &amp; Time</th><th class="right">Points</th></tr>
-    </thead>
-    <tbody>
-      {% for h in hist %}
-      <tr>
-        <td><strong>{{ h.note }}</strong></td>
-        <td class="muted">{{ h.created[:16] }}</td>
-        <td class="right"><b class="{{ 'neg' if h.delta < 0 else 'pos' }}">{{ '%+d' % h.delta }} pts</b></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <p class="muted">No points transactions yet.</p>
+  <section class="panel-card" style="padding:14px 18px">
+    <h3 style="margin:0 0 8px;font-size:.96rem">Recent Points</h3>
+    {% for h in hist[:8] %}
+    <div class="sum-row" style="padding:6px 0;border-bottom:1px solid #F3E8DC;font-size:.85rem">
+      <span>{{ h.note }}</span>
+      <b class="{{ 'neg' if h.delta < 0 else 'pos' }}">{{ '%+d' % h.delta }}</b>
+    </div>
+    {% endfor %}
+  </section>
   {% endif %}
-</section>
+</div>
 {% endblock %}
 
 {% block script %}
@@ -269,83 +203,75 @@ let orderIdemKey = (window.crypto && crypto.randomUUID)
   ? crypto.randomUUID()
   : (Date.now().toString(36) + Math.random().toString(36).slice(2));
 
+window.switchCustTab = function(tabId) {
+  document.querySelectorAll(".cust-tab-view").forEach(v => v.classList.add("hidden"));
+  const target = document.getElementById("tab-" + tabId);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll("[data-cust-tab]").forEach(link => {
+    link.classList.toggle("active", link.dataset.custTab === tabId);
+  });
+  sessionStorage.setItem("autumn_cust_tab", tabId);
+};
+
+window.toggleCartDrawer = function(open) {
+  const d = document.getElementById("cartDrawer");
+  const b = document.getElementById("cartBackdrop");
+  d.classList.toggle("open", open);
+  b.classList.toggle("hidden", !open);
+};
+
+const savedTab = sessionStorage.getItem("autumn_cust_tab");
+if (savedTab && document.getElementById("tab-" + savedTab)) switchCustTab(savedTab);
+
 function formatPKR(cents) {
   const val = cents / 100;
   return CUR + (Number.isInteger(val) ? val.toLocaleString() : val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }
 
-function sizeMultiplier(size) {
-  return size === "Large" ? 1.25 : 1;
-}
+function sizeMult(s) { return s === "Large" ? 1.25 : 1; }
 
-// Category filter + search
-let activeCat = "All";
-function filterMenuCards() {
-  const term = (document.getElementById("menuSearchInput").value || "").trim().toLowerCase();
-  document.querySelectorAll(".coffee-card").forEach(card => {
-    const matchesCat = activeCat === "All" || card.dataset.cat === activeCat;
-    const matchesSearch = !term || card.dataset.name.toLowerCase().includes(term) || card.dataset.cat.toLowerCase().includes(term);
-    card.style.display = (matchesCat && matchesSearch) ? "" : "none";
-  });
-}
-
-document.getElementById("menuSearchInput").addEventListener("input", filterMenuCards);
+// Category filter
 document.querySelectorAll(".cat-pill").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".cat-pill").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    activeCat = btn.dataset.cat;
-    filterMenuCards();
+    const cat = btn.dataset.cat;
+    document.querySelectorAll(".menu-row-card").forEach(row => {
+      row.style.display = (cat === "All" || row.dataset.cat === cat) ? "" : "none";
+    });
   });
 });
 
-// Card interactions (Size, Qty, Add to Cart)
-document.querySelectorAll(".coffee-card").forEach(card => {
-  const id = card.dataset.id;
-  const name = card.dataset.name;
-  const basePrice = parseInt(card.dataset.price, 10);
-  const basePts = parseInt(card.dataset.pts, 10);
+// Compact menu row interactions
+document.querySelectorAll(".menu-row-card").forEach(row => {
+  const id = row.dataset.id;
+  const name = row.dataset.name;
+  const basePrice = parseInt(row.dataset.price, 10);
+  const basePts = parseInt(row.dataset.pts, 10);
   let selectedSize = "Small";
-  let pendingQty = 1;
-
   const priceDisp = document.getElementById("price-disp-" + id);
-  const qtyDisp = document.getElementById("card-qty-" + id);
+  const addBtn = row.querySelector(".mini-add-btn");
 
-  card.querySelectorAll(".size-pill").forEach(sp => {
-    sp.addEventListener("click", () => {
-      card.querySelectorAll(".size-pill").forEach(x => x.classList.remove("active"));
-      sp.classList.add("active");
-      selectedSize = sp.dataset.size;
-      const unitPrice = Math.round(basePrice * sizeMultiplier(selectedSize));
-      priceDisp.textContent = formatPKR(unitPrice);
+  row.querySelectorAll(".msize").forEach(b => {
+    b.addEventListener("click", () => {
+      row.querySelectorAll(".msize").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      selectedSize = b.dataset.size;
+      priceDisp.textContent = formatPKR(Math.round(basePrice * sizeMult(selectedSize)));
     });
   });
 
-  card.querySelector(".card-minus").addEventListener("click", () => {
-    if (pendingQty > 1) {
-      pendingQty--;
-      qtyDisp.textContent = pendingQty;
-    }
-  });
-
-  card.querySelector(".card-plus").addEventListener("click", () => {
-    if (pendingQty < 20) {
-      pendingQty++;
-      qtyDisp.textContent = pendingQty;
-    }
-  });
-
-  card.querySelector(".btn-add-cart").addEventListener("click", () => {
+  addBtn.addEventListener("click", () => {
     const key = id + "_" + selectedSize;
-    const unitPrice = Math.round(basePrice * sizeMultiplier(selectedSize));
-    const unitPts = Math.round(basePts * sizeMultiplier(selectedSize));
+    const unitPrice = Math.round(basePrice * sizeMult(selectedSize));
+    const unitPts = Math.round(basePts * sizeMult(selectedSize));
     if (!cart[key]) {
       cart[key] = { key, id, name, size: selectedSize, price: unitPrice, pts: unitPts, qty: 0 };
     }
-    cart[key].qty += pendingQty;
-    pendingQty = 1;
-    qtyDisp.textContent = "1";
+    cart[key].qty += 1;
     renderCart();
+    addBtn.textContent = "✓";
+    setTimeout(() => { addBtn.textContent = "+"; }, 450);
   });
 });
 
@@ -353,27 +279,24 @@ function renderCart() {
   const list = document.getElementById("cartItemsList");
   const entries = Object.values(cart);
   if (!entries.length) {
-    list.innerHTML = `<p class="muted center" style="padding:18px 0;font-size:.86rem">Your cart is empty. Tap <strong>Add to Cart</strong> on any item.</p>`;
-    updateCartTotals();
-    return;
-  }
-
-  list.innerHTML = entries.map(item => `
-    <div class="cart-line">
-      <div class="cart-line-left">
-        <div class="item-thumb sm">☕</div>
-        <div>
-          <strong>${item.name}</strong>
-          <div class="muted" style="font-size:.78rem">${item.size} • ${formatPKR(item.price)}</div>
+    list.innerHTML = `<p class="muted center" style="padding:18px 0;font-size:.84rem">Tap <strong>+</strong> on any item to add it.</p>`;
+  } else {
+    list.innerHTML = entries.map(item => `
+      <div class="cart-line">
+        <div class="cart-line-left">
+          <div>
+            <strong>${item.name}</strong>
+            <div class="muted" style="font-size:.76rem">${item.size} • ${formatPKR(item.price)}</div>
+          </div>
+        </div>
+        <div class="cart-line-ctrl">
+          <button type="button" class="step-btn sm" onclick="changeCartQty('${item.key}', -1)">−</button>
+          <span class="step-val">${item.qty}</span>
+          <button type="button" class="step-btn sm" onclick="changeCartQty('${item.key}', 1)">+</button>
         </div>
       </div>
-      <div class="cart-line-ctrl">
-        <button type="button" class="step-btn sm" onclick="changeCartQty('${item.key}', -1)">−</button>
-        <span class="step-val">${item.qty}</span>
-        <button type="button" class="step-btn sm" onclick="changeCartQty('${item.key}', 1)">+</button>
-      </div>
-    </div>
-  `).join("");
+    `).join("");
+  }
   updateCartTotals();
 }
 
@@ -385,14 +308,15 @@ window.changeCartQty = function(key, delta) {
 };
 
 function updateCartTotals() {
-  let subtotalCents = 0;
-  let earnPts = 0;
+  let subtotalCents = 0, earnPts = 0, count = 0;
   for (const item of Object.values(cart)) {
     subtotalCents += item.price * item.qty;
     earnPts += item.pts * item.qty;
+    count += item.qty;
   }
 
-  const usePts = document.getElementById("usePointsToggle").checked;
+  const toggle = document.getElementById("usePointsToggle");
+  const usePts = toggle && toggle.checked;
   let discountCents = 0;
   if (usePts && USER_POINTS > 0 && subtotalCents > 0) {
     const maxDisc = Math.min(subtotalCents, USER_POINTS * POINT_VALUE_CENTS);
@@ -402,40 +326,43 @@ function updateCartTotals() {
 
   const grandTotal = Math.max(0, subtotalCents - discountCents);
   document.getElementById("cartPrice").textContent = formatPKR(subtotalCents);
+  document.getElementById("discountRow").style.display = discountCents > 0 ? "flex" : "none";
   document.getElementById("cartDiscount").textContent = "-" + formatPKR(discountCents);
   document.getElementById("cartEarnPts").textContent = "+" + earnPts + " pts";
   document.getElementById("cartGrandTotal").textContent = formatPKR(grandTotal);
+
+  const bar = document.getElementById("floatingCartBar");
+  bar.classList.toggle("hidden", count === 0);
+  document.getElementById("fcCount").textContent = count;
+  document.getElementById("fcTotal").textContent = formatPKR(grandTotal);
 }
 
-document.getElementById("usePointsToggle").addEventListener("change", updateCartTotals);
+const ptsToggle = document.getElementById("usePointsToggle");
+if (ptsToggle) ptsToggle.addEventListener("change", updateCartTotals);
 
-// Place Order -> Sends to Waiter for Approval
-const placeBtn = document.getElementById("placeOrderBtn");
-placeBtn.addEventListener("click", async () => {
+document.getElementById("placeOrderBtn").addEventListener("click", async () => {
   if (isPlacingOrder) return;
   const tableNum = document.getElementById("custTableNum").value.trim();
   const items = Object.values(cart);
   const feedback = document.getElementById("orderFeedback");
 
   if (!tableNum) {
-    alert("Please enter the table number you are sitting on.");
+    alert("Please enter your table number.");
     document.getElementById("custTableNum").focus();
     return;
   }
-  if (!items.length) {
-    alert("Please add at least one item to your cart.");
-    return;
-  }
+  if (!items.length) return;
 
   isPlacingOrder = true;
-  placeBtn.disabled = true;
-  placeBtn.textContent = "Sending to Waiter...";
+  const btn = document.getElementById("placeOrderBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending...";
 
   const body = new URLSearchParams({
     _csrf: CSRF,
     table_num: tableNum,
     cart_json: JSON.stringify(items),
-    use_points: document.getElementById("usePointsToggle").checked ? "1" : "0",
+    use_points: (ptsToggle && ptsToggle.checked) ? "1" : "0",
     idempotency_key: orderIdemKey
   });
 
@@ -444,111 +371,62 @@ placeBtn.addEventListener("click", async () => {
     const data = await r.json();
     if (!data.ok) {
       isPlacingOrder = false;
-      placeBtn.disabled = false;
-      placeBtn.textContent = "Place an order";
+      btn.disabled = false;
+      btn.textContent = "Place Order";
       feedback.className = "scan-result err";
       feedback.textContent = data.error || "Failed to place order.";
       return;
     }
-
-    for (const k in cart) delete cart[k];
-    renderCart();
-    orderIdemKey = (window.crypto && crypto.randomUUID)
-      ? crypto.randomUUID()
-      : (Date.now().toString(36) + Math.random().toString(36).slice(2));
-
-    isPlacingOrder = false;
-    placeBtn.disabled = false;
-    placeBtn.textContent = "Place an order";
-
-    feedback.className = "scan-result ok";
-    feedback.innerHTML = `
-      <strong>✅ Order #${data.token} Sent to Waiter!</strong>
-      <div class="muted" style="font-size:.82rem;margin-top:4px">
-        Table <b>${data.table_num}</b> • Est. Total: <b>${data.est_final}</b>.<br>
-        Your points will be ${data.use_points ? 'applied & ' : ''}updated as soon as the waiter accepts.
-      </div>
-    `;
-    setTimeout(() => location.reload(), 1800);
+    sessionStorage.setItem("autumn_cust_tab", "orders-tab");
+    location.reload();
   } catch (err) {
     isPlacingOrder = false;
-    placeBtn.disabled = false;
-    placeBtn.textContent = "Place an order";
+    btn.disabled = false;
+    btn.textContent = "Place Order";
     feedback.className = "scan-result err";
-    feedback.textContent = "Network error while placing order.";
+    feedback.textContent = "Network error.";
   }
 });
 
-// QR Claim Scanner (kept for waiter-generated QRs)
-let html5Qr = null;
-let scanning = false;
-
+// QR Claim
+let html5Qr = null, scanning = false;
 async function claimOrder(token) {
   const clean = (token || "").trim().toUpperCase();
   if (!clean) return;
   const resBox = document.getElementById("scanResult");
   resBox.className = "scan-result";
-  resBox.innerHTML = "Applying order...";
-  const body = new URLSearchParams({ _csrf: CSRF, token: clean });
-  try {
-    const r = await fetch("{{ url_for('claim_order') }}", { method: "POST", body });
-    const data = await r.json();
-    if (!data.ok) {
-      resBox.className = "scan-result err";
-      resBox.textContent = data.error || "Could not claim order.";
-      return;
-    }
-    resBox.className = "scan-result ok";
-    resBox.innerHTML = `<strong>✅ Table ${data.table_num} Order Applied!</strong> New balance: <b>${data.new_balance} pts</b>`;
-    setTimeout(() => location.reload(), 1400);
-  } catch (e) {
-    resBox.className = "scan-result err";
-    resBox.textContent = "Network error while claiming order.";
-  }
-}
-
-async function stopScanner() {
-  if (html5Qr && scanning) {
-    try { await html5Qr.stop(); } catch (_) {}
-    scanning = false;
-  }
-  document.getElementById("scannerBox").classList.add("hidden");
+  resBox.textContent = "Applying...";
+  const r = await fetch("{{ url_for('claim_order') }}", {
+    method: "POST",
+    body: new URLSearchParams({ _csrf: CSRF, token: clean })
+  });
+  const data = await r.json();
+  resBox.className = "scan-result " + (data.ok ? "ok" : "err");
+  resBox.textContent = data.ok ? `Applied! Balance: ${data.new_balance} pts` : (data.error || "Invalid code.");
+  if (data.ok) setTimeout(() => location.reload(), 1000);
 }
 
 document.getElementById("openScannerBtn").addEventListener("click", async () => {
-  const box = document.getElementById("scannerBox");
-  box.classList.remove("hidden");
+  document.getElementById("scannerBox").classList.remove("hidden");
   if (!html5Qr) html5Qr = new Html5Qrcode("qr-reader");
-  if (scanning) return;
   try {
     scanning = true;
-    await html5Qr.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 220, height: 220 } },
-      async (decodedText) => { await stopScanner(); await claimOrder(decodedText); },
-      () => {}
-    );
-  } catch (err) {
+    await html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 200 }, async txt => {
+      await html5Qr.stop(); scanning = false;
+      document.getElementById("scannerBox").classList.add("hidden");
+      claimOrder(txt);
+    }, () => {});
+  } catch {
     scanning = false;
-    box.classList.add("hidden");
-    const resBox = document.getElementById("scanResult");
-    resBox.className = "scan-result err";
-    resBox.textContent = "Camera unavailable. Enter the 6-character code manually below.";
+    document.getElementById("scannerBox").classList.add("hidden");
   }
 });
-
-document.getElementById("closeScannerBtn").addEventListener("click", stopScanner);
+document.getElementById("closeScannerBtn").addEventListener("click", async () => {
+  if (html5Qr && scanning) { try { await html5Qr.stop(); } catch {} scanning = false; }
+  document.getElementById("scannerBox").classList.add("hidden");
+});
 document.getElementById("manualClaimBtn").addEventListener("click", () => {
   claimOrder(document.getElementById("manualToken").value);
 });
-
-// Auto-refresh when cart is empty so customer sees waiter acceptance live
-setInterval(() => {
-  const active = document.activeElement;
-  const typing = active && active.tagName === "INPUT";
-  if (!typing && !scanning && Object.keys(cart).length === 0) {
-    location.reload();
-  }
-}, 8000);
 </script>
 {% endblock %}
