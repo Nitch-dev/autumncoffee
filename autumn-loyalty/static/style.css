@@ -29,7 +29,7 @@ body{
   -webkit-tap-highlight-color:transparent;
 }
 
-/* Main Rounded App Frame (matches reference container) */
+/* Main Rounded App Frame */
 .app-shell{
   max-width:1280px;
   margin:0 auto;
@@ -153,6 +153,7 @@ body{
   padding:9px 14px;
   border-radius:999px;
   box-shadow:var(--shadow);
+  cursor:pointer;
 }
 .profile-chip{display:flex;align-items:center;gap:10px}
 .avatar{
@@ -438,6 +439,7 @@ input:focus{outline:none;border-color:var(--pill-active)}
   .workspace{padding:16px}
   .stat-row-4{grid-template-columns:1fr}
 }
+
 /* ───────── Autumn Leaf-in-Cup Intro Animation ───────── */
 .autumn-intro{
   position:fixed;
@@ -465,7 +467,6 @@ input:focus{outline:none;border-color:var(--pill-active)}
   padding-bottom:14px;
 }
 
-/* Wind Gust Streaks */
 .wind-gusts{
   position:absolute;
   top:0;
@@ -490,7 +491,6 @@ input:focus{outline:none;border-color:var(--pill-active)}
   100%{stroke-dashoffset:-260;opacity:0}
 }
 
-/* Leaf Wind Flight Path into Cup Rim */
 .falling-leaf-track{
   position:absolute;
   top:14px;
@@ -513,28 +513,12 @@ input:focus{outline:none;border-color:var(--pill-active)}
 }
 
 @keyframes leafFlight{
-  0%{
-    opacity:0;
-    transform:translate(0px, 0px) scale(1.05);
-  }
-  12%{
-    opacity:1;
-    transform:translate(46px, 28px) scale(1);
-  }
-  36%{
-    transform:translate(165px, 18px) scale(.96);
-  }
-  62%{
-    transform:translate(95px, 68px) scale(.9);
-  }
-  84%{
-    opacity:1;
-    transform:translate(132px, 102px) scale(.72);
-  }
-  100%{
-    opacity:0;
-    transform:translate(122px, 118px) scale(.42);
-  }
+  0%{opacity:0;transform:translate(0px, 0px) scale(1.05)}
+  12%{opacity:1;transform:translate(46px, 28px) scale(1)}
+  36%{transform:translate(165px, 18px) scale(.96)}
+  62%{transform:translate(95px, 68px) scale(.9)}
+  84%{opacity:1;transform:translate(132px, 102px) scale(.72)}
+  100%{opacity:0;transform:translate(122px, 118px) scale(.42)}
 }
 
 @keyframes leafTumble{
@@ -545,7 +529,6 @@ input:focus{outline:none;border-color:var(--pill-active)}
   100%{transform:rotate(8deg)}
 }
 
-/* Coffee Cup, Rising Steam & Crema Ripple */
 .coffee-cup-wrap{
   position:relative;
   width:180px;
@@ -559,9 +542,7 @@ input:focus{outline:none;border-color:var(--pill-active)}
   height:52px;
   margin-bottom:-12px;
 }
-.steam-wisp{
-  opacity:0;
-}
+.steam-wisp{opacity:0}
 .autumn-intro.play .steam-wisp.s1{animation:steamRise 1.9s ease-in-out .3s infinite}
 .autumn-intro.play .steam-wisp.s2{animation:steamRise 2.1s ease-in-out .55s infinite}
 .autumn-intro.play .steam-wisp.s3{animation:steamRise 1.8s ease-in-out .8s infinite}
@@ -600,30 +581,15 @@ input:focus{outline:none;border-color:var(--pill-active)}
   100%{opacity:0;transform:scale(2.35)}
 }
 
-/* Caption Below Cup */
-.intro-caption{
-  text-align:center;
-  margin-top:8px;
-}
-.intro-brand{
-  display:block;
-  font-size:1.25rem;
-  font-weight:800;
-  color:var(--espresso);
-  letter-spacing:-.01em;
-}
-.intro-sub{
-  display:block;
-  font-size:.82rem;
-  font-weight:600;
-  color:var(--muted);
-  margin-top:2px;
-}
+.intro-caption{text-align:center;margin-top:8px}
+.intro-brand{display:block;font-size:1.25rem;font-weight:800;color:var(--espresso);letter-spacing:-.01em}
+.intro-sub{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-top:2px}
 
 @media (prefers-reduced-motion: reduce){
   .autumn-intro{display:none!important}
 }
-/* ───────── Customer Visual Coffee Menu & Cart Summary ───────── */
+
+/* ───────── Shared Customer Nav, Cart & Toggle Styles ───────── */
 .nav-badge{
   margin-left:auto;
   background:#E28743;
@@ -634,19 +600,6 @@ input:focus{outline:none;border-color:var(--pill-active)}
   border-radius:999px;
 }
 
-.cust-order-layout{
-  display:grid;
-  grid-template-columns:1fr 330px;
-  gap:20px;
-  align-items:start;
-}
-
-.cat-pills{
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
-}
 .cat-pill{
   padding:8px 16px;
   border-radius:999px;
@@ -666,119 +619,6 @@ input:focus{outline:none;border-color:var(--pill-active)}
   box-shadow:0 4px 12px rgba(217,130,69,.28);
 }
 
-.coffee-cards-grid{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:16px;
-}
-.coffee-card{
-  background:var(--card-bg);
-  border-radius:20px;
-  padding:14px;
-  border:1px solid rgba(234,220,207,.75);
-  box-shadow:var(--shadow);
-  display:flex;
-  flex-direction:column;
-}
-.coffee-card-img{
-  position:relative;
-  height:132px;
-  border-radius:15px;
-  background:linear-gradient(180deg,#DCE2E5 0%,#ECE6DF 72%,#E2D5C7 100%);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  margin-bottom:12px;
-  overflow:hidden;
-}
-.cup-art-badge{
-  width:76px;
-  height:76px;
-  border-radius:22px;
-  background:rgba(255,253,251,.82);
-  box-shadow:0 10px 20px rgba(43,24,16,.12);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:2.3rem;
-}
-.pts-chip{
-  position:absolute;
-  top:9px;
-  right:9px;
-  background:rgba(43,24,16,.84);
-  color:#FFF8EE;
-  font-size:.72rem;
-  font-weight:700;
-  padding:3px 9px;
-  border-radius:999px;
-}
-.coffee-card-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:baseline;
-  gap:8px;
-}
-.coffee-card-title{
-  margin:0;
-  font-size:1rem;
-  font-weight:800;
-  color:var(--espresso);
-}
-.coffee-card-price{
-  font-size:.98rem;
-  font-weight:800;
-  color:var(--espresso);
-  white-space:nowrap;
-}
-.coffee-card-desc{
-  margin:5px 0 10px;
-  font-size:.79rem;
-  line-height:1.38;
-  color:var(--muted);
-  min-height:33px;
-}
-.size-label{
-  font-size:.76rem;
-  font-weight:700;
-  color:var(--roast);
-  margin-bottom:5px;
-}
-.size-pills{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-  margin-bottom:12px;
-}
-.size-pill{
-  padding:6px 10px;
-  border-radius:999px;
-  border:1px solid var(--border);
-  background:#FFF;
-  color:var(--roast);
-  font-size:.79rem;
-  font-weight:700;
-  cursor:pointer;
-}
-.size-pill.active{
-  background:#F2D5BC;
-  border-color:#E4B792;
-  color:var(--espresso);
-}
-.card-bottom-actions{
-  margin-top:auto;
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-.card-stepper{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  background:#F7EFE7;
-  padding:4px 7px;
-  border-radius:999px;
-}
 .step-btn{
   width:24px;
   height:24px;
@@ -800,24 +640,7 @@ input:focus{outline:none;border-color:var(--pill-active)}
   font-size:.84rem;
   font-weight:800;
 }
-.btn-add-cart{
-  flex:1;
-  padding:9px 12px;
-  border:0;
-  border-radius:999px;
-  background:var(--pill-active);
-  color:#FFFDFB;
-  font-size:.82rem;
-  font-weight:700;
-  cursor:pointer;
-}
-.btn-add-cart:hover{background:var(--cinnamon)}
 
-/* Sticky Cart Summary Sidebar */
-.cart-panel{
-  position:sticky;
-  top:18px;
-}
 .table-entry-box{
   background:var(--soft-box);
   padding:11px 13px;
@@ -874,17 +697,6 @@ input:focus{outline:none;border-color:var(--pill-active)}
   padding-top:8px;
   border-top:1.5px solid var(--border);
   font-size:1.05rem;
-}
-
-@media (max-width:1120px){
-  .coffee-cards-grid{grid-template-columns:repeat(2,1fr)}
-}
-@media (max-width:960px){
-  .cust-order-layout{grid-template-columns:1fr}
-  .cart-panel{position:static}
-}
-@media (max-width:560px){
-  .coffee-cards-grid{grid-template-columns:1fr}
 }
 
 /* ───────── Ultra-Clean Compact Customer Menu & Drawer ───────── */
